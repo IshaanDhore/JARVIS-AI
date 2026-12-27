@@ -1,0 +1,36 @@
+# Dependencies
+node_modules/
+**/node_modules/
+package-lock.json
+
+# Python
+.venv/
+venv/
+.env
+__pycache__/
+*.pyc
+*.pyo
+
+# Build outputs
+dist/
+build/
+*.egg-info/
+
+# Data and logs
+data/*.db
+data/uploads/
+logs/*.log
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Env files (ignore actual env, keep example)
+.env
+!.env.example
