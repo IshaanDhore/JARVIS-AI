@@ -647,6 +647,20 @@ def local_command(payload: Dict[str, str]) -> Dict[str, str]:
     return {"command": text, "response": response}
 
 
+@app.get("/api/jobs/active")
+def active_jobs() -> List[Dict[str, Any]]:
+    """Return active jobs for SystemPulse polling."""
+    conn = get_connection()
+    try:
+        rows = conn.execute(
+            "SELECT id, agent, status, input, output, created_at, started_at, finished_at "
+            "FROM jobs WHERE status IN ('pending', 'running') ORDER BY created_at DESC"
+        ).fetchall()
+        return [dict(row) for row in rows]
+    finally:
+        conn.close()
+
+
 @app.get("/orb")
 def orb_page() -> str:
     """Floating orb page - simple blue orb that can open the main window."""

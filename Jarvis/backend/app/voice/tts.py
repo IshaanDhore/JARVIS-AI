@@ -13,20 +13,22 @@ class TTS:
         self.voice = voice
         self.rate = rate
         self.volume = volume
-        self._sapi_available = None
+        self._sapi_obj = None
+        self._sapi_tried = False
 
-    def _sapi(self):
-        """Lazy-load Windows SAPI for offline TTS."""
-        if self._sapi_available is None:
-            try:
-                import win32com.client
-                self._sapi = win32com.client.Dispatch("SAPI.SpVoice")
-                self._sapi_available = True
-            except Exception as exc:
-                logger.warning(f"SAPI TTS not available: {exc}")
-                self._sapi = None
-                self._sapi_available = False
-        return self._sapi if self._sapi_available else None
+    def _init_sapi(self):
+        """Lazy-load Windows SAPI for offline TTS. Returns the SAPI object or None."""
+        if self._sapi_tried:
+            return self._sapi_obj
+        self._sapi_tried = True
+        try:
+            import win32com.client
+            self._sapi_obj = win32com.client.Dispatch("SAPI.SpVoice")
+            logger.info("SAPI TTS initialized")
+        except Exception as exc:
+            logger.warning(f"SAPI TTS not available: {exc}")
+            self._sapi_obj = None
+        return self._sapi_obj
 
     async def speak_edge(self, text: str, output_path: Optional[str] = None) -> str:
         """Synthesize speech using Edge TTS (online). Returns path to audio file."""
@@ -46,7 +48,7 @@ class TTS:
 
     def speak_sapi(self, text: str) -> None:
         """Speak text using Windows SAPI (offline)."""
-        sapi = self._sapi()
+        sapi = self._init_sapi()
         if sapi is None:
             raise RuntimeError("SAPI TTS not available on this system")
         sapi.Speak(text)
@@ -70,4 +72,7 @@ class TTS:
             return False
 
     def is_sapi_available(self) -> bool:
-        return self._sapi() is not None
+        if self._sapi_obj is not None:
+            return True
+        self._init_sapi()
+        return self._sapi_obj is not None

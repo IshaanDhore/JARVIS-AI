@@ -5,6 +5,7 @@ package-lock.json
 
 # Python
 .venv/
+.venv312/
 venv/
 .env
 __pycache__/
