@@ -1,4 +1,4 @@
-"""JARVIS Agent OS - Windows desktop launcher (pywebview)."""
+"""JARVIS Agent OS - Windows desktop launcher (pywebview + system tray)."""
 import os
 import sys
 import time
@@ -7,13 +7,38 @@ import threading
 import urllib.request
 import urllib.error
 import webbrowser
+import threading as _threading
 
 import uvicorn
 import webview
+from PIL import Image
+import pystray
 
 BACKEND_DIR = os.path.dirname(os.path.abspath(__file__))
 OLLAMA_MODEL = "qwen3:4b"
 OLLAMA_HOST = "http://127.0.0.1:11434"
+
+# Global references
+main_window = None
+orb_window = None
+tray_icon = None
+ollama_proc = None
+server_thread = None
+
+
+def create_tray_image() -> Image.Image:
+    """Create a simple blue orb icon for the system tray."""
+    size = 64
+    image = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    from PIL import ImageDraw
+    draw = ImageDraw.Draw(image)
+    # Blue orb
+    draw.ellipse([4, 4, size - 4, size - 4], fill=(30, 144, 255, 255))
+    # Glow ring
+    draw.ellipse([2, 2, size - 2, size - 2], outline=(92, 200, 255, 180), width=2)
+    # Center dot
+    draw.ellipse([24, 24, 40, 40], fill=(220, 238, 255, 255))
+    return image
 
 
 def ollama_running() -> bool:
@@ -80,7 +105,99 @@ def start_server():
     uvicorn.run("app.main:app", host="127.0.0.1", port=8000, reload=False, log_level="info")
 
 
+def show_main_window(icon=None, item=None):
+    global main_window
+    if main_window:
+        try:
+            main_window.show()
+            main_window.focus()
+        except Exception:
+            pass
+
+
+def hide_main_window(icon=None, item=None):
+    global main_window
+    if main_window:
+        try:
+            main_window.hide()
+        except Exception:
+            pass
+
+
+def toggle_orb(icon=None, item=None):
+    global orb_window
+    if orb_window:
+        try:
+            orb_window.destroy()
+            orb_window = None
+        except Exception:
+            pass
+    else:
+        try:
+            orb_window = webview.create_window(
+                "JARVIS Orb",
+                "http://127.0.0.1:8000/orb",
+                width=120,
+                height=120,
+                frameless=True,
+                resizable=False,
+                always_on_top=True,
+                text_select=False,
+            )
+            # Position orb at bottom-right
+            import screeninfo
+            try:
+                monitors = screeninfo.get_monitors()
+                m = monitors[0]
+                x = m.width - 160
+                y = m.height - 180
+                orb_window.move(x, y)
+            except Exception:
+                pass
+            webview.start(debug=False, func=None)  # non-blocking for orb
+        except Exception as exc:
+            print(f"Orb window failed: {exc}")
+
+
+def exit_app(icon=None, item=None):
+    global tray_icon, main_window, orb_window, ollama_proc
+    try:
+        if tray_icon:
+            tray_icon.stop()
+    except Exception:
+        pass
+    try:
+        if orb_window:
+            orb_window.destroy()
+    except Exception:
+        pass
+    try:
+        if main_window:
+            main_window.destroy()
+    except Exception:
+        pass
+    if ollama_proc:
+        ollama_proc.terminate()
+    os._exit(0)
+
+
+def run_tray():
+    global tray_icon
+    image = create_tray_image()
+    menu = pystray.Menu(
+        pystray.MenuItem("Show JARVIS", show_main_window),
+        pystray.MenuItem("Hide JARVIS", hide_main_window),
+        pystray.MenuItem("Toggle Orb", toggle_orb),
+        pystray.MenuItem("Exit", exit_app),
+    )
+    tray_icon = pystray.Icon("JARVIS", image, "JARVIS Agent OS", menu)
+    tray_icon.run()
+
+
 def main():
+    global ollama_proc, server_thread, main_window
+
+    # 1. Start Ollama if needed
     ollama_proc = start_ollama_serve()
     if ollama_proc:
         print("Starting Ollama...")
@@ -90,22 +207,27 @@ def main():
                 ollama_proc.terminate()
             return
 
+    # 2. Ensure model is available
     print(f"Ensuring model {OLLAMA_MODEL} is available...")
     ensure_model()
 
+    # 3. Start FastAPI backend
     server_thread = threading.Thread(target=start_server, daemon=True)
     server_thread.start()
+
+    # 4. Start system tray in background thread
+    tray_thread = _threading.Thread(target=run_tray, daemon=True)
+    tray_thread.start()
 
     # Give the server a moment to start
     time.sleep(2)
 
-    # Open browser fallback first so user can see something immediately
     print("Opening JARVIS Agent OS at http://127.0.0.1:8000")
     webbrowser.open("http://127.0.0.1:8000")
 
-    # Try to open desktop window
+    # 5. Open main desktop window
     try:
-        window = webview.create_window(
+        main_window = webview.create_window(
             "JARVIS Agent OS",
             "http://127.0.0.1:8000",
             width=1200,
@@ -121,6 +243,7 @@ def main():
         print("The app is still running at http://127.0.0.1:8000")
         print("Press Ctrl+C to stop the server.")
 
+    # Cleanup on exit
     if ollama_proc:
         ollama_proc.terminate()
 

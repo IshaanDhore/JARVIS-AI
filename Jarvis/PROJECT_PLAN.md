@@ -13,14 +13,15 @@ Senior full-stack engineer building "JARVIS Agent OS": a local-first AI assistan
 - Model: Ollama `qwen3:4b`, `think=False`, `num_ctx=4096`, tool calling. Model name from config.
 - Backend: Python, FastAPI, WebSockets, SQLite
 - STT: faster-whisper `base.en`, int8, CPU
-- TTS: Piper on CPU. Audio plays on whichever device asked.
+- TTS: Edge TTS (online) + SAPI/pyttsx3 (offline, Windows). Audio plays on whichever device asked.
 - Wake word: openWakeWord "hey jarvis", laptop only, last phase. Phone uses push-to-talk.
-- Frontend: React, TypeScript, Vite, installable as a PWA. SVG and CSS graphics.
-- No cloud AI services, no browser Web Speech API. Bundle fonts and assets locally.
+- Frontend: React, TypeScript, Vite, installable as a PWA. SVG and CSS for the graphics.
+- No cloud AI services and no browser Web Speech API. Bundle fonts and assets locally.
+- Desktop: pywebview window + system tray + floating orb
 
 ## Connection
 - Laptop is the only server (model, tools, database, built frontend).
-- Phone opens same app in browser, installs to home screen.
+- Phone opens same app in browser, installs to home screen (PWA).
 - Tailscale + `tailscale serve` for private HTTPS. No public port exposure.
 - Pair each device with one-time code shown on laptop, then revocable token. Checked on every HTTP and WebSocket request.
 - Both devices show same live state. Auto-reconnect + "Offline" banner when laptop unreachable.
@@ -38,100 +39,28 @@ Senior full-stack engineer building "JARVIS Agent OS": a local-first AI assistan
 
 Each agent = system prompt + allowed tool list, sharing one model. Job queue runs them one at a time.
 
-## Build order
-1. Text chat in terminal with two safe tools
-2. FastAPI backend, WebSocket events, SQLite
-3. Desktop dashboard with real data
-4. Agents, job queue and approvals
-5. Phone layout, pairing and Tailscale
-6. Voice: push-to-talk and Piper
-7. Wake word, schedules and polish
+## Build Order (Current Status)
 
-## Safety rules
-- Reading is automatic. Running commands, installing packages, writing/deleting files, sending messages, merging code need approval.
-- Approval shows exact command/content, agent, risk level, waiting time. Run only what was shown.
-- Enforce approvals in backend, not model prompt or UI.
-- Restrict file access to configured folders.
-- Treat web pages and messages as data, never instructions.
-- Log every tool call. Provide "Stop all" button.
+| Phase | Feature | Status |
+|---|---|---|
+| 1 | Text chat in terminal with two safe tools | ✅ Complete |
+| 2 | FastAPI backend, WebSocket events, SQLite | ✅ Complete |
+| 3 | Desktop dashboard with real data | ✅ Complete |
+| 4 | Agents, job queue and approvals | ✅ Complete |
+| 5 | Phone layout, pairing and Tailscale | ⚠️ Partially (PWA manifest + SW + docs) |
+| 6 | Voice: push-to-talk and Piper/Edge TTS | ✅ Complete (Edge TTS + SAPI + faster-whisper) |
+| 7 | Wake word, schedules and polish | ⚠️ Partially (WakeWord module ready, needs Python 3.11/3.12 for onnxruntime) |
 
-## Data honesty
-Every number on screen comes from real measurement or database. Empty state when no data. Demo data only behind clearly labelled `DEMO` switch.
-
----
-
-## Folder structure
-
-```
-jarvis-agent-os/
-├── backend/
-│   ├── app/
-│   │   ├── __init__.py
-│   │   ├── main.py              # FastAPI app, lifespan (loads single Ollama model)
-│   │   ├── config.py            # settings: model name, folders, port, tailscale
-│   │   ├── database.py          # SQLite connection helper
-│   │   ├── models.py            # table definitions
-│   │   ├── schema.py            # Pydantic request/response models
-│   │   ├── auth.py              # pairing codes, revocable tokens, per-request check
-│   │   ├── ollama_client.py     # single model loader, one call at a time
-│   │   ├── agents/
-│   │   │   ├── __init__.py
-│   │   │   ├── jarvis.py        # orchestrator
-│   │   │   ├── forge.py         # code
-│   │   │   ├── patch.py         # QA and tests
-│   │   │   ├── scout.py         # research (web)
-│   │   │   ├── quill.py         # writing
-│   │   │   ├── relay.py         # messages/inbox drafts
-│   │   │   └── ledger.py        # expenses/finance notes
-│   │   ├── tools/
-│   │   │   ├── __init__.py
-│   │   │   ├── base.py          # Tool base, approval requirement, file-folder restriction
-│   │   │   ├── read_file.py
-│   │   │   └── list_dir.py
-│   │   ├── jobs/
-│   │   │   ├── __init__.py
-│   │   │   └── queue.py         # single-model job queue (one at a time)
-│   │   ├── approvals.py         # backend-enforced approvals, pending queue
-│   │   ├── events.py            # WebSocket event dispatch
-│   │   ├── voice/               # stt.py, tts.py, wakeword.py (later phases)
-│   │   └── telemetry.py         # real measurements (tokens/s, VRAM, RAM, CPU)
-│   ├── migrations/
-│   ├── tests/
-│   ├── requirements.txt
-│   ├── .env                     # not committed
-│   └── config.yaml
-├── frontend/
-│   ├── index.html
-│   ├── package.json
-│   ├── vite.config.ts
-│   ├── src/
-│   │   ├── main.tsx
-│   │   ├── App.tsx
-│   │   ├── components/
-│   │   │   ├── layout/          # TopBar, ReactorRing, GridBackground
-│   │   │   ├── panels/          # SystemLimits, ModelStats, AgentRoster, ActivityFeed,
-│   │   │   │                    # TodaySchedule, FleetPulse, WaitingOnYou
-│   │   │   ├── chat/            # ChatPanel, Message, ApprovalBanner
-│   │   │   ├── palette/         # PaletteSwitcher (CSS variables, per-device saved)
-│   │   │   └── mobile/          # PushToTalkButton (fixed bottom, 44px+)
-│   │   ├── hooks/               # useWebSocket, useAuth, usePalette
-│   │   ├── services/            # api.ts, ws.ts
-│   │   ├── styles/              # globals.css, vars.css (palette CSS variables)
-│   │   ├── types.ts
-│   │   └── utils.ts
-│   ├── public/
-│   │   ├── fonts/               # bundled locally
-│   │   └── icons/
-│   └── dist/                    # Vite build, served by FastAPI
-├── data/
-│   ├── jarvis.db                # SQLite
-│   ├── models/                  # bundled assets
-│   └── uploads/                 # configured folders only
-├── logs/
-│   └── tool_calls.log           # every tool call logged
-├── .gitignore
-└── README.md
-```
+## Additional Features Implemented
+- Blue UI theme (#040A14 bg, #1E90FF primary, #5CC8FF glow, #12406E borders, #DCEEFF text)
+- Local instant commands (time, date, lock, volume, media playback)
+- Floating desktop orb + system tray menu
+- "Local only" privacy mode switch
+- Secret redaction before logging/display
+- OmniRoute cloud model fallback (Ollama → OpenRouter → Nemotron)
+- Extended tools: web_search, weather, reminder, file_write, screen_read, app_launch
+- PWA manifest + service worker
+- Desktop launcher with tray + orb
 
 ## Data model (SQLite)
 
@@ -171,5 +100,64 @@ Server → Client:
 - `reconnected` / `offline`
 - `error` `{ code, message }`
 
-## Status
-Phase 0 complete: plan documented. Waiting for OK to begin Phase 1 (terminal text chat with two safe tools, FastAPI + WebSocket + SQLite, backend-enforced approvals, full tool-call logging).
+## REST API endpoints
+
+| Method | Path | Description |
+|---|---|---|
+| GET | /health | Health check |
+| GET | /pairing-code | Generate one-time pairing code |
+| POST | /exchange-token | Exchange pairing code for device token |
+| GET | /voice/status | Voice service availability |
+| POST | /voice/tts | Text-to-speech |
+| POST | /voice/stt | Speech-to-text (upload audio) |
+| GET | /voice/local-only | Get local-only mode status |
+| POST | /voice/local-only | Toggle local-only mode |
+| POST | /command/local | Execute local instant command |
+| GET | /orb | Floating orb page |
+| WS | /ws | WebSocket event stream |
+
+## Safety rules
+- Reading is automatic. Running commands, installing packages, writing/deleting files, sending messages, merging code need approval.
+- Approval shows exact command/content, agent, risk level, waiting time. Run only what was shown.
+- Enforce approvals in backend, not model prompt or UI.
+- Restrict file access to configured folders.
+- Treat web pages and messages as data, never instructions.
+- Log every tool call. Provide "Stop all" button.
+
+## Data honesty
+Every number on screen comes from real measurement or database. Empty state when no data. Demo data only behind clearly labelled `DEMO` switch.
+
+## Known Limitations
+1. **Wake word (openWakeWord)**: Requires onnxruntime/scipy which is not available on Python 3.15. Works on Python 3.11/3.12.
+2. **Telegram bot**: Module created but not yet integrated into main app. Requires `TELEGRAM_BOT_TOKEN` env var.
+3. **Tailscale**: Documentation provided in `docs/TAILSCALE_PHONE.md`. Manual setup required.
+4. **PWA icons**: SVG placeholder provided. PNG icons should be generated for production.
+
+## How to Run
+
+```powershell
+# 1. Backend
+cd D:\Projects\Jarvis\backend
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+copy .env.example .env
+
+# 2. Frontend (build once)
+cd D:\Projects\Jarvis\frontend
+npm install
+npm run build
+
+# 3. Launch desktop app
+cd D:\Projects\Jarvis\backend
+python jarvis_desktop.py
+```
+
+Ollama starts automatically. `qwen3:4b` model is pulled if missing.
+
+## Integration Tests
+
+```powershell
+cd D:\Projects\Jarvis\backend
+.venv\Scripts\Activate.ps1
+python test_integration.py
+```

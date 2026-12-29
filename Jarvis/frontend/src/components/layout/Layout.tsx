@@ -2,6 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { TopBar } from './TopBar';
 import { ReactorRing } from './ReactorRing';
 import { StatusChip } from './StatusChip';
+import { VoiceControl } from './VoiceControl';
+import { LocalOnlyToggle } from './LocalOnlyToggle';
+import { SystemPulse } from './SystemPulse';
 import { SystemLimits } from '../panels/SystemLimits';
 import { ModelStats } from '../panels/ModelStats';
 import { AgentRoster } from '../panels/AgentRoster';
@@ -59,6 +62,7 @@ export const Layout: React.FC = () => {
   const [activity, setActivity] = useState<Array<{ agent: string; action: string; time: string }>>([]);
   const [approvals, setApprovals] = useState<ApprovalItem[]>([]);
   const [isOffline, setIsOffline] = useState(false);
+  const [voiceText, setVoiceText] = useState<string>('');
 
   // Auth: get pairing code, exchange for token
   useEffect(() => {
@@ -94,10 +98,10 @@ export const Layout: React.FC = () => {
   const ws = useWebSocket('ws://127.0.0.1:8000/ws', token);
 
   useEffect(() => {
-    if (!ws.isConnected || !ws.isOffline !== undefined) {
+    if (ws.isOffline !== undefined) {
       setIsOffline(ws.isOffline);
     }
-  }, [ws.isConnected, ws.isOffline]);
+  }, [ws.isOffline]);
 
   // Listen for WebSocket events
   useEffect(() => {
@@ -171,78 +175,152 @@ export const Layout: React.FC = () => {
     ws.send({ type: 'approval.respond', approval_id: id, action: 'deny' });
   };
 
+  const handleVoiceText = async (text: string) => {
+    setVoiceText(text);
+    if (token && ws.isConnected) {
+      ws.send({ type: 'chat.send', conversation_id: 0, content: text });
+    }
+  };
+
   const agentsOnline = agents.filter((a) => a.status === 'online').length;
 
   if (authLoading) {
     return (
-      <div className="flex items-center justify-center h-screen bg-[#05090d]">
-        <div className="text-cyan-300 font-mono text-lg animate-pulse">Initializing JARVIS...</div>
+      <div className="flex items-center justify-center h-screen bg-[#040A14]">
+        <div className="jarvis-hud-reticle" />
+        <div className="jarvis-hud-heartbeat" />
+        <div className="text-jarvis-accent jarvis-mono text-lg animate-[jarvis-pulse-glow_2s_ease-in-out_infinite]">Initializing JARVIS…</div>
       </div>
     );
   }
 
   return (
     <div className="flex flex-col h-screen overflow-hidden relative">
-      <div className="absolute inset-0 z-0" style={{ opacity: 0.03 }}>
-        <svg width="100%" height="100%">
-          <defs>
-            <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
-              <path d="M 40 0 L 0 0 0 40" fill="none" stroke="teal" stroke-width="0.5" />
-            </pattern>
-          </defs>
-          <rect width="100%" height="100%" fill="url(#grid)" />
-        </svg>
-      </div>
+      {/* HUD backdrop (Open Ultron pattern) */}
+      <div className="jarvis-hud-backdrop" aria-hidden="true" />
+      <SystemPulse apiReachable={!isOffline} />
 
       {isOffline && (
-        <div className="absolute top-0 left-0 right-0 z-50 bg-red-900/90 text-white text-xs px-4 py-2 flex items-center justify-center gap-2">
-          <span>● Offline</span>
-          <span>Laptop unreachable — reconnecting…</span>
+        <div
+          className="flex items-center gap-3 px-4 py-2 shrink-0 z-40"
+          style={{
+            background: 'color-mix(in srgb, var(--jarvis-red) 12%, transparent)',
+            borderBottom: '1px solid color-mix(in srgb, var(--jarvis-red) 20%, transparent)',
+            color: 'var(--jarvis-text)',
+          }}
+        >
+          <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: 'var(--jarvis-red)' }} />
+          <span className="jarvis-text-xs">Cannot reach JARVIS backend</span>
+          <button
+            onClick={() => window.location.reload()}
+            className="text-jarvis-accent underline cursor-pointer ml-auto shrink-0 text-xs"
+          >
+            Reconnect
+          </button>
         </div>
       )}
 
       <TopBar agentsOnline={agentsOnline} onTabChange={() => {}} />
 
-      <div className="flex-1 flex overflow-hidden relative z-10">
-        <div className="w-1/3 flex flex-col gap-3 p-3 overflow-y-auto">
-          <div className="flex-1 min-h-[200px]">
-            <SystemLimits telemetry={telemetry} />
+      <div className="flex flex-1 min-h-0 relative z-10">
+        {/* Voice control strip */}
+        <div className="flex items-center justify-between px-4 py-2 bg-[#0A1426]/60 border-b border-jarvis-border/30 z-20 backdrop-blur">
+          <LocalOnlyToggle />
+          <div className="text-xs text-jarvis-text-tertiary jarvis-mono">
+            {voiceText ? `Voice: "${voiceText}"` : 'Voice ready'}
           </div>
-          <div className="h-64">
-            <TodaySchedule />
-          </div>
-          <div className="h-64">
-            <FleetPulse telemetry={telemetry} />
-          </div>
+          <VoiceControl onTextResult={handleVoiceText} />
         </div>
 
-        <div className="w-1/3 flex flex-col items-center justify-center gap-6 p-3">
-          <div className="w-full max-w-[300px]">
-            <ReactorRing state={ringState} />
+        <div className="flex-1 flex overflow-hidden relative z-10">
+          {/* Left column */}
+          <div className="w-1/3 flex flex-col gap-3 p-3 overflow-y-auto">
+            <div className="flex-1 min-h-[200px]">
+              <div className="jarvis-hud-panel">
+                <div className="px-4 py-3 border-b border-jarvis-border/50">
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-jarvis-accent">System Limits</h3>
+                  <span className="status-chip online">ok</span>
+                </div>
+                <SystemLimits telemetry={telemetry} />
+              </div>
+            </div>
+            <div className="h-64">
+              <div className="jarvis-hud-panel">
+                <div className="px-4 py-3 border-b border-jarvis-border/50">
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-jarvis-accent">Today / Schedule</h3>
+                  <span className="status-chip online">ok</span>
+                </div>
+                <TodaySchedule />
+              </div>
+            </div>
+            <div className="h-64">
+              <div className="jarvis-hud-panel">
+                <div className="px-4 py-3 border-b border-jarvis-border/50">
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-jarvis-accent">Fleet Pulse</h3>
+                  <span className="status-chip online">ok</span>
+                </div>
+                <FleetPulse telemetry={telemetry} />
+              </div>
+            </div>
           </div>
-          <div className="text-center space-y-1">
-            <div className="text-xs uppercase tracking-wider text-cyan-300/70">System state</div>
-            <div className="text-sm font-mono text-slate-300">{ringState}</div>
-            <StatusChip status={ringState} />
-          </div>
-        </div>
 
-        <div className="w-1/3 flex flex-col gap-3 p-3 overflow-y-auto">
-          <div className="flex-1 min-h-[200px]">
-            <ModelStats telemetry={telemetry} />
+          {/* Centre - reactor ring */}
+          <div className="w-1/3 flex flex-col items-center justify-center gap-6 p-3">
+            <div className="w-full max-w-[300px]">
+              <ReactorRing state={ringState} />
+            </div>
+            <div className="text-center space-y-1">
+              <div className="jarvis-text-xs uppercase tracking-wider text-jarvis-accent/70">System state</div>
+              <div className="text-sm font-jarvis-mono text-jarvis-text-secondary">{ringState}</div>
+              <StatusChip status={ringState} />
+            </div>
           </div>
-          <div className="h-64">
-            <AgentRoster agents={agents} />
-          </div>
-          <div className="flex-1 min-h-[150px]">
-            <ActivityFeed activity={activity} />
+
+          {/* Right column */}
+          <div className="w-1/3 flex flex-col gap-3 p-3 overflow-y-auto">
+            <div className="flex-1 min-h-[200px]">
+              <div className="jarvis-hud-panel">
+                <div className="px-4 py-3 border-b border-jarvis-border/50">
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-jarvis-accent">Model Stats</h3>
+                  <span className="status-chip online">ok</span>
+                </div>
+                <ModelStats telemetry={telemetry} />
+              </div>
+            </div>
+            <div className="h-64">
+              <div className="jarvis-hud-panel">
+                <div className="px-4 py-3 border-b border-jarvis-border/50">
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-jarvis-accent">Agent Roster</h3>
+                  <span className="status-chip online">{agentsOnline} online</span>
+                </div>
+                <AgentRoster agents={agents} />
+              </div>
+            </div>
+            <div className="flex-1 min-h-[150px]">
+              <div className="jarvis-hud-panel">
+                <div className="px-4 py-3 border-b border-jarvis-border/50">
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-jarvis-accent">Activity</h3>
+                  <span className="status-chip online">live</span>
+                </div>
+                <ActivityFeed activity={activity} />
+              </div>
+            </div>
           </div>
         </div>
       </div>
 
-      <div className="h-16 border-t border-teal-600/30 flex items-center justify-center bg-[#05090d]/90 backdrop-blur z-20">
+      {/* Bottom centre - Waiting On You */}
+      <div className="h-20 border-t border-jarvis-border/30 flex items-center justify-center bg-[#040A14]/95 backdrop-blur z-30">
         <div className="w-[40%] max-w-[560px]">
-          <WaitingOnYou approvals={approvals} onApprove={handleApprove} onDeny={handleDeny} />
+          <div className="jarvis-hud-panel">
+            <div className="px-4 py-3 border-b border-jarvis-border/50">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-jarvis-accent">Waiting On You</h3>
+              <span className={`status-chip ${approvals.length > 0 ? 'online' : 'idle'}`}>
+                {approvals.length > 0 ? 'pending' : 'clear'}
+              </span>
+            </div>
+            <WaitingOnYou approvals={approvals} onApprove={handleApprove} onDeny={handleDeny} />
+          </div>
         </div>
       </div>
     </div>

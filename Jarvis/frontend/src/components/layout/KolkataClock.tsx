@@ -26,9 +26,9 @@ export function KolkataClock() {
 
   return (
     <div className="flex items-center gap-3">
-      <div className="text-xs mono text-cyan-300">{greeting()}</div>
-      <div className="text-sm font-mono text-cyan-300">{time}</div>
-      <div className="text-xs text-slate-400">{date}</div>
+      <div className="text-xs jarvis-mono text-jarvis-accent">{greeting()}</div>
+      <div className="text-sm font-jarvis-mono text-jarvis-accent">{time}</div>
+      <div className="text-xs text-jarvis-text-tertiary">{date}</div>
     </div>
   );
 }

@@ -7,21 +7,27 @@ export default {
   theme: {
     extend: {
       colors: {
-        bg: '#05090d',
-        panel: '#0a0f14',
-        border: '#1fbfa3',
-        accent: '#3fd8f0',
-        amber: '#f5c242',
-        red: '#ff4d4d',
-        slate: {
-          400: '#8fa6b8',
-          500: '#64748b',
-          600: '#475569',
-          800: '#1e293b',
-        },
+        // JARVIS blue theme (Open Ultron inspired)
+        'jarvis-bg': '#040A14',
+        'jarvis-panel': '#0A1426',
+        'jarvis-border': '#12406E',
+        'jarvis-accent': '#1E90FF',
+        'jarvis-accent-hover': '#3FA7FF',
+        'jarvis-glow': '#5CC8FF',
+        'jarvis-amber': '#F5C242',
+        'jarvis-amber-hover': '#E9B94C',
+        'jarvis-red': '#FF4D4D',
+        'jarvis-text': '#DCEEFF',
+        'jarvis-text-secondary': '#8FA6B8',
+        'jarvis-text-tertiary': '#4E6E8A',
+        'jarvis-text-inverse': '#040A14',
+        'jarvis-success': '#22C55E',
+        'jarvis-warning': '#F59E0B',
+        'jarvis-error': '#FF4D4D',
       },
       fontFamily: {
         mono: ['"SFMono-Regular"', 'Consolas', '"Liberation Mono"', 'monospace'],
+        'jarvis-mono': ['"SFMono-Regular"', 'Consolas', '"Liberation Mono"', 'ui-monospace', 'monospace'],
         heading: ['"Segoe UI Variable"', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'sans-serif'],
       },
       animation: {

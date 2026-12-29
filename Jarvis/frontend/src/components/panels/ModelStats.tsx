@@ -10,29 +10,23 @@ export const ModelStats: React.FC<ModelStatsProps> = ({ telemetry }) => {
   const tt = telemetry.tokens_today ?? 0;
 
   return (
-    <section className="panel h-full flex flex-col">
-      <div className="panel-header">
-        <h3>Model Stats</h3>
-        <span className="status-chip online">ok</span>
+    <div className="p-4 space-y-3">
+      <div className="flex justify-between text-xs mb-1">
+        <span className="text-jarvis-text-tertiary">Tokens/sec</span>
+        <span className="jarvis-mono text-jarvis-text-secondary">{tps.toFixed(1)}</span>
       </div>
-      <div className="p-4 space-y-3">
-        <div className="flex justify-between text-xs mb-1">
-          <span className="text-slate-400">Tokens/sec</span>
-          <span className="mono text-slate-300">{tps.toFixed(1)}</span>
-        </div>
-        <div className="flex justify-between text-xs mb-1">
-          <span className="text-slate-400">Response time</span>
-          <span className="mono text-slate-300">{rt.toFixed(0)} ms</span>
-        </div>
-        <div className="flex justify-between text-xs mb-1">
-          <span className="text-slate-400">Tokens today</span>
-          <span className="mono text-slate-300">{tt.toLocaleString()}</span>
-        </div>
-        <div className="pt-2 border-t border-slate-800/50">
-          <p className="text-xs text-slate-500">Model: qwen3:4b (local)</p>
-          <p className="text-xs text-slate-500">Context: 4096</p>
-        </div>
+      <div className="flex justify-between text-xs mb-1">
+        <span className="text-jarvis-text-tertiary">Response time</span>
+        <span className="jarvis-mono text-jarvis-text-secondary">{rt.toFixed(0)} ms</span>
       </div>
-    </section>
+      <div className="flex justify-between text-xs mb-1">
+        <span className="text-jarvis-text-tertiary">Tokens today</span>
+        <span className="jarvis-mono text-jarvis-text-secondary">{tt.toLocaleString()}</span>
+      </div>
+      <div className="pt-2 border-t border-[#12406E]/50">
+        <p className="text-xs text-jarvis-text-tertiary">Model: qwen3:4b (local)</p>
+        <p className="text-xs text-jarvis-text-tertiary">Context: 4096</p>
+      </div>
+    </div>
   );
 };

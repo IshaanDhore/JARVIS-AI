@@ -22,17 +22,17 @@ export function ReactorRing({ state }: { state: RingState }) {
   }, []);
 
   const colorMap: Record<RingState, string> = {
-    idle: 'var(--border)',
-    listening: 'var(--amber)',
-    thinking: 'var(--amber)',
-    speaking: 'var(--accent)',
+    idle: 'var(--jarvis-border)',
+    listening: 'var(--jarvis-amber)',
+    thinking: 'var(--jarvis-amber)',
+    speaking: 'var(--jarvis-accent)',
   };
 
   const glowMap: Record<RingState, string> = {
     idle: 'transparent',
     listening: 'rgba(245, 194, 66, 0.25)',
     thinking: 'rgba(245, 194, 66, 0.25)',
-    speaking: 'rgba(63, 216, 240, 0.35)',
+    speaking: 'rgba(30, 144, 255, 0.35)',
   };
 
   return (

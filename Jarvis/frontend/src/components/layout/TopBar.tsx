@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { KolkataClock } from './KolkataClock';
 
 type Tab = {
   id: string;
@@ -19,14 +20,14 @@ export function TopBar({ agentsOnline, onTabChange }: { agentsOnline: number; on
   const [activeTab, setActiveTab] = useState('overview');
 
   return (
-    <header className="flex items-center justify-between px-4 py-3 border-b border-teal-600/50 bg-[#0a0f14]/80 backdrop-blur z-20">
+    <header className="flex items-center justify-between px-4 py-3 border-b border-jarvis-border/50 bg-[#0A1426]/80 backdrop-blur z-20">
       <div className="flex items-center gap-4">
-        <div className="flex items-center gap-2 text-cyan-300 font-bold uppercase tracking-wider text-sm">
-          <span>AGENT OS</span>
-          <div className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse" />
+        <div className="flex items-center gap-2 text-jarvis-accent font-bold uppercase tracking-wider text-sm">
+          <span>JARVIS OS</span>
+          <div className="w-2 h-2 rounded-full bg-jarvis-accent animate-[jarvis-pulse-glow_2s_ease-in-out_infinite]" />
         </div>
-        <div className="flex items-center gap-2 text-xs text-slate-300">
-          <span className={`w-2 h-2 rounded-full ${agentsOnline > 0 ? 'bg-cyan-400' : 'bg-slate-600'}`} />
+        <div className="flex items-center gap-2 text-xs text-jarvis-text-secondary">
+          <span className={`w-2 h-2 rounded-full ${agentsOnline > 0 ? 'bg-jarvis-accent' : 'bg-jarvis-text-tertiary/30'}`} />
           <span>{agentsOnline} agents online</span>
         </div>
       </div>
@@ -41,17 +42,18 @@ export function TopBar({ agentsOnline, onTabChange }: { agentsOnline: number; on
             }}
             className={`px-3 py-1.5 text-xs uppercase tracking-wider border border-transparent rounded-md transition ${
               activeTab === tab.id
-                ? 'bg-cyan-400/10 text-cyan-300 border-cyan-400/50'
-                : 'text-slate-500 hover:text-slate-300 hover:border-slate-600/50'
+                ? 'bg-jarvis-accent/10 text-jarvis-accent border-jarvis-accent/50'
+                : 'text-jarvis-text-tertiary hover:text-jarvis-text-secondary hover:border-jarvis-border/50'
             }`}
           >
             {tab.label}
             {tab.count !== undefined && tab.count > 0 && (
-              <span className="ml-1 px-1.5 py-0.5 rounded bg-red-500 text-[10px] text-white">{tab.count}</span>
+              <span className="ml-1 px-1.5 py-0.5 rounded bg-jarvis-red text-[10px] text-jarvis-text-inverse">{tab.count}</span>
             )}
           </button>
         ))}
       </div>
+      <KolkataClock />
     </header>
   );
 }
